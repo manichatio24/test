@@ -16,12 +16,19 @@ async function api(path, options) {
 }
 
 function render(tasks) {
-  list.innerHTML = "";
   emptyState.classList.toggle("hidden", tasks.length > 0);
 
-  for (const task of tasks) {
+  const items = tasks.map((task) => {
     const li = document.createElement("li");
     li.className = `task-item${task.done ? " done" : ""}`;
+
+    const check = document.createElement("span");
+    check.className = "check";
+    check.setAttribute("role", "checkbox");
+    check.setAttribute("aria-checked", String(task.done));
+    check.setAttribute("aria-label", "Toggle task");
+    check.textContent = task.done ? "\u2713" : "";
+    check.addEventListener("click", () => toggle(task.id));
 
     const title = document.createElement("span");
     title.className = "title";
@@ -33,9 +40,12 @@ function render(tasks) {
     del.textContent = "\u00d7";
     del.addEventListener("click", () => remove(task.id));
 
-    li.append(title, del);
-    list.append(li);
-  }
+    li.append(check, title, del);
+    return li;
+  });
+
+  // Atomic swap avoids any intermediate empty-list paint.
+  list.replaceChildren(...items);
 }
 
 async function refresh() {
